@@ -17,13 +17,13 @@ bool gameOver;
 
 // The same part of the wall moves down one pixel each frame.
 int leftWall(int y) {
-    int row = (distance + height - y) / 8;
-    return 103 + int(53 * sin(row * 0.10));
+    int row = (distance + height - 1 - y) / 16;
+    return 96 + 16 * int(round(3.5 * sin(row * 0.2)));
 }
 
 int rightWall(int y) {
-    int row = (distance + height - y) / 8;
-    return 217 + int(53 * sin(row * 0.10 + 0.9));
+    int row = (distance + height - 1 - y) / 16;
+    return 224 + 16 * int(round(3.5 * sin(row * 0.2 + 0.9)));
 }
 
 void newEnemy(int i, int y) {
@@ -60,8 +60,8 @@ void update(bool left, bool right, bool fire) {
     if (left) planeX -= 3;
     if (right) planeX += 3;
 
-    int minX = leftWall(planeY) + 10;
-    int maxX = rightWall(planeY) - 10;
+    int minX = leftWall(planeY - 4) + 20;
+    int maxX = rightWall(planeY - 4) - 20;
     if (planeX <= minX || planeX >= maxX) {
         loseLife();
         if (planeX <= minX) planeX = minX + 1;
@@ -71,11 +71,11 @@ void update(bool left, bool right, bool fire) {
     // Only one bullet can be on the screen.
     if (fire && bulletY < 0) {
         bulletX = planeX;
-        bulletY = planeY - 12;
+        bulletY = planeY - 16;
     }
     if (bulletY >= 0) {
         bulletY -= 6;
-        if (bulletX <= leftWall(bulletY) || bulletX >= rightWall(bulletY))
+        if (bulletX - 4 < leftWall(bulletY) || bulletX + 4 > rightWall(bulletY))
             bulletY = -10;
     }
 
@@ -86,14 +86,14 @@ void update(bool left, bool right, bool fire) {
             if (enemy.x < planeX) enemy.x++;
             else if (enemy.x > planeX) enemy.x--;
         }
-        if (enemy.x < leftWall(enemy.y) + 10) enemy.x = leftWall(enemy.y) + 10;
-        if (enemy.x > rightWall(enemy.y) - 10) enemy.x = rightWall(enemy.y) - 10;
+        if (enemy.x < leftWall(enemy.y) + 12) enemy.x = leftWall(enemy.y) + 12;
+        if (enemy.x > rightWall(enemy.y) - 12) enemy.x = rightWall(enemy.y) - 12;
 
-        if (bulletY >= 0 && abs(enemy.x - bulletX) < 11 && abs(enemy.y - bulletY) < 10) {
+        if (bulletY >= 0 && abs(enemy.x - bulletX) < 16 && abs(enemy.y - bulletY - 4) < 12) {
             score += 10;
             bulletY = -10;
             newEnemy(i, -100);
-        } else if (abs(enemy.x - planeX) < 18 && abs(enemy.y - planeY) < 16) {
+        } else if (abs(enemy.x - planeX) < 20 && abs(enemy.y - planeY) < 20) {
             loseLife();
             newEnemy(i, -60);
         } else if (enemy.y > height + 10) {

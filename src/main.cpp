@@ -11,52 +11,61 @@ void box(int x, int y, int w, int h, int r, int g, int b) {
     SDL_RenderFillRect(screen, &rect);
 }
 
-void drawWalls() {
-    for (int y = 0; y < height; y++) {
-        int left = leftWall(y);
-        int right = rightWall(y);
-        int stripe = (distance + height - y) / 16 % 2;
-        box(0, y, left, 1, 34, 48 + 8 * stripe, 88);
-        box(right, y, width - right, 1, 34, 48 + 8 * stripe, 88);
-        box(left - 9, y, 6, 1, 42, 117, 161);
-        box(right + 3, y, 6, 1, 42, 117, 161);
-        box(left - 3, y, 3, 1, 76, 226, 215);
-        box(right, y, 3, 1, 76, 226, 215);
-    }
+void drawPlane(int x, int y) {
+    box(x-4, y-16, 8, 32, 255, 255, 255);
+    box(x-20, y-8, 40, 8, 255, 255, 255);
+    box(x-12, y+8, 24, 8, 255, 255, 255);
 }
 
-void drawPlane(int x, int y) {
-    box(x-2, y+8, 4, 5 + distance%4, 255, 100, 42);
-    box(x-10, y+1, 20, 5, 251, 174, 47);
-    box(x-6, y-2, 12, 5, 255, 221, 82);
-    box(x-6, y+7, 12, 3, 255, 185, 54);
-    box(x-3, y-8, 6, 17, 255, 243, 190);
-    box(x-1, y-11, 2, 5, 255, 243, 190);
-    box(x-2, y-5, 4, 6, 37, 87, 134);
-}
+#include "menu.h"
 
 void drawEnemy(int x, int y) {
-    int leg = distance / 10 % 2 * 3;
-    box(x-7, y-6, 14, 12, 245, 66, 104);
-    box(x-10, y-3, 20, 7, 245, 66, 104);
-    box(x-8, y+4, 3, 4+leg, 245, 66, 104);
-    box(x+5, y+4, 3, 4+leg, 245, 66, 104);
-    box(x-5, y-1, 10, 4, 61, 18, 63);
-    box(x-4, y, 3, 2, 255, 247, 186);
-    box(x+1, y, 3, 2, 255, 247, 186);
+    box(x-12, y-8, 24, 8, 255, 0, 0);
+    box(x-12, y, 8, 8, 255, 0, 0);
+    box(x+4, y, 8, 8, 255, 0, 0);
+}
+
+void drawLives() {
+    const char *plane = "00100"
+                        "11111"
+                        "00100"
+                        "00100"
+                        "01110";
+    const char *digits[] = {
+        "111" "101" "101" "101" "111",
+        "010" "110" "010" "010" "111",
+        "111" "001" "111" "100" "111",
+        "111" "001" "111" "001" "111"
+    };
+
+    box(0, 0, 68, 32, 0, 0, 0);
+    for (int i = 0; i < 25; i++)
+        if (plane[i] == '1')
+            box(6 + i%5*4, 6 + i/5*4, 4, 4, 255, 255, 255);
+
+    for (int i = 0; i < 3; i++) {
+        box(32 + i*4, 10 + i*4, 4, 4, 255, 255, 255);
+        box(40 - i*4, 10 + i*4, 4, 4, 255, 255, 255);
+    }
+    for (int i = 0; i < 15; i++)
+        if (digits[lives][i] == '1')
+            box(50 + i%3*4, 6 + i/3*4, 4, 4, 255, 255, 255);
 }
 
 void draw() {
-    box(0, 0, width, height, 10, 14, 36);
-    for (int i = 0; i < 70; i++)
-        box(i*73 % width, (i*i*13 + distance) % height, 1, 2, 104, 129, 167);
-    drawWalls();
+    box(0, 0, width, height, 0, 0, 0);
+    for (int y = distance % 16 - 16; y < height; y += 16) {
+        int right = rightWall(y);
+        box(0, y, leftWall(y), 16, 0, 0, 255);
+        box(right, y, width-right, 16, 0, 0, 255);
+    }
+
     for (int i = 0; i < 3; i++)
         drawEnemy(enemies[i].x, enemies[i].y);
-    if (bulletY >= 0) box(bulletX-1, bulletY, 3, 7, 255, 241, 102);
+
+    if (bulletY >= 0) box(bulletX-4, bulletY, 8, 8, 255, 255, 255);
     if (shield / 5 % 2 == 0 && !gameOver) drawPlane(planeX, planeY);
-    for (int i = 0; i < lives; i++)
-        drawPlane(17 + i*24, 17);
+    drawLives();
     SDL_RenderPresent(screen);
 }
 
@@ -78,6 +87,7 @@ int main(int argc, char **argv) {
     newGame();
     bool quit = false;
     bool playing = false;
+    bool paused = false;
     while (!quit) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
@@ -86,6 +96,7 @@ int main(int argc, char **argv) {
                 if (event.key.keysym.sym == SDLK_ESCAPE) quit = true;
                 if (event.key.keysym.sym == SDLK_RETURN) {
                     if (gameOver) newGame();
+                    paused = playing;
                     playing = !playing;
                 }
             }
@@ -94,10 +105,12 @@ int main(int argc, char **argv) {
         if (playing) update(keys[SDL_SCANCODE_LEFT], keys[SDL_SCANCODE_RIGHT], keys[SDL_SCANCODE_SPACE]);
         if (gameOver) playing = false;
         std::string title = "Atari Pilot   |   Score " + std::to_string(score);
+        title += "   |   Lives " + std::to_string(lives);
         if (gameOver) title += "   |   Game Over";
         if (!playing) title += "   |   Press Enter";
         SDL_SetWindowTitle(window, title.c_str());
-        draw();
+        if (playing) draw();
+        else drawMenu(paused);
         SDL_Delay(16);
     }
     SDL_DestroyRenderer(screen);
